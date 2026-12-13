@@ -345,6 +345,7 @@ private:
     kj::Maybe<kj::Rc<ClientHook>> extractCap(uint index) override;
     uint injectCap(kj::Rc<ClientHook> cap) override;
     void dropCap(uint index) override;
+    uint size() override;
 
 #if !CAPNP_LITE
   private:

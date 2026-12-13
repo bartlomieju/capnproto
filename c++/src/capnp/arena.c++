@@ -361,6 +361,14 @@ kj::Maybe<kj::Rc<ClientHook>> BuilderArena::LocalCapTable::extractCap(uint index
 #endif
 }
 
+uint BuilderArena::LocalCapTable::size() {
+#if CAPNP_LITE
+  KJ_UNIMPLEMENTED("no cap tables in lite mode");
+#else
+  return capTable.size();
+#endif
+}
+
 uint BuilderArena::LocalCapTable::injectCap(kj::Rc<ClientHook> cap) {
 #if CAPNP_LITE
   KJ_UNIMPLEMENTED("no cap tables in lite mode");

@@ -313,6 +313,9 @@ class CapTableReader {
 public:
   virtual kj::Maybe<kj::Rc<ClientHook>> extractCap(uint index) = 0;
   // Extract the capability at the given index.  If the index is invalid, returns null.
+
+  virtual uint size() = 0;
+  // The number of capabilities in the table: every valid index is less than this.
 };
 
 class CapTableBuilder: public CapTableReader {
@@ -460,6 +463,29 @@ public:
 
   PointerReader imbue(CapTableReader* capTable) const;
   // Return a copy of this reader except using the given capability context.
+
+  // For handing this pointer to another reader of the same message in this process, such as
+  // capnp-rust, which then reads the message where it is. The other reader must bounds-check every
+  // pointer it follows against the message's segments, charge what it reads with chargeRead(),
+  // and stop at the nesting limit, as this reader would.
+
+  kj::Maybe<uint> getSegmentId() const;
+  // The id of the segment holding this pointer, or none for a default reader, which belongs to
+  // no message.
+
+  inline const word* getLocation() const { return reinterpret_cast<const word*>(pointer); }
+  // The address of the pointer itself.
+
+  inline int getNestingLimit() const { return nestingLimit; }
+  // How many more levels of nesting may be followed from this pointer.
+
+  kj::ArrayPtr<const word> getMessageSegment(uint id) const;
+  // Segment `id` of this pointer's message, or an empty array past the last one.
+
+  bool chargeRead(uint64_t words) const;
+  // Charges `words` to the message's ReadLimiter, as this reader charges what it reads. Returns
+  // false once the limit is reached, after the message's arena has reported it, which for a
+  // message that was received throws.
 
   bool isCanonical(const word **readHead);
   // Validate this pointer's canonicity, subject to the conditions:

@@ -2634,6 +2634,32 @@ CapTableReader* PointerReader::getCapTable() {
   return capTable;
 }
 
+kj::Maybe<uint> PointerReader::getSegmentId() const {
+  if (segment == nullptr || pointer == nullptr) return kj::none;
+  return segment->getSegmentId().value;
+}
+
+kj::ArrayPtr<const word> PointerReader::getMessageSegment(uint id) const {
+  if (segment == nullptr) return nullptr;
+  auto s = segment->getArena()->tryGetSegment(SegmentId(id));
+  return s == nullptr ? nullptr : s->getArray();
+}
+
+bool PointerReader::chargeRead(uint64_t words) const {
+  if (segment == nullptr) return true;
+  // A list of zero-sized elements can make a reader charge up to 2^29 words at once; more than
+  // that can't be a single read, and is charged in parts.
+  constexpr uint64_t maxPart = 1u << 29;
+  while (words > 0) {
+    uint64_t part = kj::min(words, maxPart);
+    if (!segment->amplifiedRead(assumeMax<maxPart>(static_cast<uint32_t>(part)) * WORDS)) {
+      return false;
+    }
+    words -= part;
+  }
+  return true;
+}
+
 PointerReader PointerReader::imbue(CapTableReader* capTable) const {
   auto result = *this;
   result.capTable = capTable;

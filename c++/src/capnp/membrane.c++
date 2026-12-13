@@ -71,6 +71,11 @@ public:
     });
   }
 
+  uint size() override {
+    // The membrane wraps capabilities as they are extracted; the table is the inner one's.
+    return inner->size();
+  }
+
 private:
   _::CapTableReader* inner = nullptr;
   MembranePolicy& policy;
@@ -101,6 +106,11 @@ public:
     return inner->extractCap(index).map([this](kj::Rc<ClientHook>&& cap) {
       return membrane(kj::mv(cap), policy, reverse);
     });
+  }
+
+  uint size() override {
+    // The membrane wraps capabilities as they are extracted; the table is the inner one's.
+    return inner->size();
   }
 
   uint injectCap(kj::Rc<ClientHook> cap) override {
